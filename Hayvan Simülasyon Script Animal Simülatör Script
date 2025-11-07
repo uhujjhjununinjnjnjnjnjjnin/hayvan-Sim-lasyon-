@@ -1,0 +1,413 @@
+--// Animal Simulation - Mobil Destekli, Sürüklemeli, Ultrasonik Efektli GUI 🐄
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+--// GUI Oluştur
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AnimalSimulationGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+--// Ana Frame (Orta Boy, Mobil Uyumlu)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 340, 0, 460) -- Orta boy
+mainFrame.Position = UDim2.new(0.5, -170, 0.5, -230)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 20)
+corner.Parent = mainFrame
+
+-- Ultrasonik Gradient
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 40, 255)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 60, 180)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 200, 255))
+}
+gradient.Rotation = 45
+gradient.Parent = mainFrame
+
+-- Parlayan Kenar (Ultraviyole)
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Color = Color3.fromRGB(180, 100, 255)
+stroke.Transparency = 0.4
+stroke.Parent = mainFrame
+
+-- Başlık
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 50)
+title.BackgroundTransparency = 1
+title.Text = "Animal Simulation"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 20
+title.Parent = mainFrame
+
+--// SÜRÜKLEME FONKSİYONU (Masaüstü + Mobil)
+local function makeDraggable(frame)
+    local dragging = false
+    local dragInput, dragStart, startPos
+
+    local function updateInput(input)
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            updateInput(input)
+        end
+    end)
+end
+
+makeDraggable(mainFrame) -- Ana GUI sürüklenir
+
+--// Buton Oluştur (Efektli + Köşeli)
+local function createButton(name, posY, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 300, 0, 48)
+    btn.Position = UDim2.new(0.5, -150, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(35, 35, 55)
+    btn.Text = name
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 16
+    btn.Parent = mainFrame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 14)
+    btnCorner.Parent = btn
+
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Color = Color3.fromRGB(140, 80, 255)
+    btnStroke.Thickness = 2
+    btnStroke.Parent = btn
+
+    -- Efekt
+    btn.MouseButton1Down:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(100, 60, 220)}):Play()
+        TweenService:Create(btnStroke, TweenInfo.new(0.12), {Thickness = 3}):Play()
+    end)
+    btn.MouseButton1Up:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(35, 35, 55)}):Play()
+        TweenService:Create(btnStroke, TweenInfo.new(0.12), {Thickness = 2}):Play()
+    end)
+
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+--// 1. Erika Başa
+createButton("Erika Bass", 70, function()
+    local args = { "133848688651683" }
+    ReplicatedStorage.Events.PLAYEvent:FireServer(unpack(args))
+end)
+
+--// 2. Coin Farm (Sürüklemeli Toggle)
+createButton("Coin Farm", 130, function()
+    local toggle = Instance.new("Frame")
+    toggle.Size = UDim2.new(0, 240, 0, 70)
+    toggle.Position = UDim2.new(0.5, -120, 0.5, -35)
+    toggle.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
+    toggle.Parent = screenGui
+
+    local tc = Instance.new("UICorner", toggle)
+    tc.CornerRadius = UDim.new(0, 16)
+
+    local ts = Instance.new("UIStroke", toggle)
+    ts.Color = Color3.fromRGB(0, 200, 100)
+    ts.Thickness = 2
+
+    makeDraggable(toggle) -- Toggle sürüklenir
+
+    local tb = Instance.new("TextButton")
+    tb.Size = UDim2.new(0, 200, 0, 40)
+    tb.Position = UDim2.new(0.5, -100, 0.5, -20)
+    tb.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+    tb.Text = "Başlat"
+    tb.TextColor3 = Color3.new(1,1,1)
+    tb.Font = Enum.Font.GothamBold
+    tb.Parent = toggle
+
+    local tbc = Instance.new("UICorner", tb)
+    tbc.CornerRadius = UDim.new(0, 12)
+
+    local running = false
+    local conn
+    tb.MouseButton1Click:Connect(function()
+        running = not running
+        tb.Text = running and "Durdur" or "Başlat"
+        tb.BackgroundColor3 = running and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(0, 180, 0)
+        ts.Color = running and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(0, 200, 100)
+
+        if running then
+            conn = RunService.Heartbeat:Connect(function()
+                task.wait(0.1)
+                ReplicatedStorage.Events.CoinEvent:FireServer()
+            end)
+        else
+            if conn then conn:Disconnect() end
+        end
+    end)
+end)
+
+--// 3. My Clans + Spam
+createButton("My clans + Spam Servers", 190, function()
+    ReplicatedStorage.Events.ClanEvent:FireServer({
+        ["clanToCreate"] = "\219\163\219\161\219\159",
+        ["action"] = "create_clan",
+        ["ClanIcon"] = "128058638980910"
+    })
+
+    local toggle = Instance.new("Frame")
+    toggle.Size = UDim2.new(0, 240, 0, 70)
+    toggle.Position = UDim2.new(0.5, -120, 0.5, -35)
+    toggle.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
+    toggle.Parent = screenGui
+
+    local tc = Instance.new("UICorner", toggle)
+    tc.CornerRadius = UDim.new(0, 16)
+
+    local ts = Instance.new("UIStroke", toggle)
+    ts.Color = Color3.fromRGB(0, 200, 100)
+    ts.Thickness = 2
+
+    makeDraggable(toggle)
+
+    local tb = Instance.new("TextButton")
+    tb.Size = UDim2.new(0, 200, 0, 40)
+    tb.Position = UDim2.new(0.5, -100, 0.5, -20)
+    tb.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+    tb.Text = "Spam Başlat"
+    tb.TextColor3 = Color3.new(1,1,1)
+    tb.Font = Enum.Font.GothamBold
+    tb.Parent = toggle
+
+    local tbc = Instance.new("UICorner", tb)
+    tbc.CornerRadius = UDim.new(0, 12)
+
+    local running = false
+    local conn
+    tb.MouseButton1Click:Connect(function()
+        running = not running
+        tb.Text = running and "Durdur" or "Spam Başlat"
+        tb.BackgroundColor3 = running and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(0, 180, 0)
+        ts.Color = running and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(0, 200, 100)
+
+        if running then
+            conn = RunService.Heartbeat:Connect(function()
+                task.wait(0.1)
+                for _, plr in Players:GetPlayers() do
+                    if plr ~= player and plr.Character then
+                        ReplicatedStorage.invitationEvent:FireServer({
+                            ["action"] = "invite_clan",
+                            ["oplr"] = plr
+                        })
+                    end
+                end
+            end)
+        else
+            if conn then conn:Disconnect() end
+        end
+    end)
+end)
+
+--// 4. Yakın Oyuncu Saldırısı
+createButton("", 250, function()
+    local toggle = Instance.new("Frame")
+    toggle.Size = UDim2.new(0, 240, 0, 70)
+    toggle.Position = UDim2.new(0.5, -120, 0.5, -35)
+    toggle.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
+    toggle.Parent = screenGui
+
+    local tc = Instance.new("UICorner", toggle)
+    tc.CornerRadius = UDim.new(0, 16)
+
+    local ts = Instance.new("UIStroke", toggle)
+    ts.Color = Color3.fromRGB(0, 200, 100)
+    ts.Thickness = 2
+
+    makeDraggable(toggle)
+
+    local tb = Instance.new("TextButton")
+    tb.Size = UDim2.new(0, 200, 0, 40)
+    tb.Position = UDim2.new(0.5, -100, 0.5, -20)
+    tb.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+    tb.Text = "Saldır"
+    tb.TextColor3 = Color3.new(1,1,1)
+    tb.Font = Enum.Font.GothamBold
+    tb.Parent = toggle
+
+    local tbc = Instance.new("UICorner", tb)
+    tbc.CornerRadius = UDim.new(0, 12)
+
+    local running = false
+    local conn
+    tb.MouseButton1Click:Connect(function()
+        running = not running
+        tb.Text = running and "Durdur" or "Saldır"
+        tb.BackgroundColor3 = running and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(0, 180, 0)
+        ts.Color = running and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(0, 200, 100)
+
+        if running then
+            conn = RunService.Heartbeat:Connect(function()
+                task.wait(0.1)
+                local char = player.Character
+                if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+
+                local closest, dist = nil, math.huge
+                for _, plr in Players:GetPlayers() do
+                    if plr ~= player and plr.Character and plr.Character:FindFirstChild("Humanoid") then
+                        local root = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character.PrimaryPart
+                        if root then
+                            local d = (char.HumanoidRootPart.Position - root.Position).Magnitude
+                            if d < dist then
+                                dist = d
+                                closest = plr
+                            end
+                        end
+                    end
+                end
+
+                if closest and closest.Character then
+                    local hum = closest.Character:FindFirstChild("Humanoid")
+                    if hum then
+                        ReplicatedStorage.jdskhfsIIIllliiIIIdchgdIiIIIlIlIli:FireServer(hum, 7)
+                    end
+                end
+            end)
+        else
+            if conn then conn:Disconnect() end
+        end
+    end)
+end)
+
+--// 5. Game Pass → UNLOCK → Tools
+createButton("Game Pass", 310, function()
+    local unlock = Instance.new("TextButton")
+    unlock.Size = UDim2.new(0, 200, 0, 55)
+    unlock.Position = UDim2.new(0.5, -100, 0.5, -27)
+    unlock.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+    unlock.Text = "UNLOCK"
+    unlock.TextColor3 = Color3.new(0,0,0)
+    unlock.Font = Enum.Font.GothamBlack
+    unlock.TextSize = 18
+    unlock.Parent = screenGui
+
+    local uc = Instance.new("UICorner", unlock)
+    uc.CornerRadius = UDim.new(0, 16)
+
+    makeDraggable(unlock)
+
+    unlock.MouseButton1Click:Connect(function()
+        unlock:Destroy()
+
+        -- Ateş Topu
+        local fire = Instance.new("Tool")
+        fire.Name = "Ateş Topu"
+        fire.RequiresHandle = false
+        fire.Parent = player.Backpack
+
+        fire.Activated:Connect(function()
+            local pos = mouse.Hit.Position
+            ReplicatedStorage.SkillsInRS.RemoteEvent:FireServer(pos, "NewLightningball")
+        end)
+
+        -- Boombox
+        local boom = Instance.new("Tool")
+        boom.Name = "Boombox"
+        boom.RequiresHandle = false
+        boom.Parent = player.Backpack
+
+        boom.Equipped:Connect(function()
+            local gui = Instance.new("ScreenGui")
+            gui.Parent = player.PlayerGui
+
+            local frame = Instance.new("Frame")
+            frame.Size = UDim2.new(0, 320, 0, 140)
+            frame.Position = UDim2.new(0.5, -160, 0.5, -70)
+            frame.BackgroundColor3 = Color3.fromRGB(22, 22, 35)
+            frame.Parent = gui
+
+            local fc = Instance.new("UICorner", frame)
+            fc.CornerRadius = UDim.new(0, 18)
+
+            makeDraggable(frame)
+
+            local box = Instance.new("TextBox")
+            box.Size = UDim2.new(0, 220, 0, 45)
+            box.Position = UDim2.new(0.5, -110, 0, 25)
+            box.PlaceholderText = "Müzik ID'si gir..."
+            box.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+            box.TextColor3 = Color3.new(1,1,1)
+            box.Parent = frame
+
+            local bc = Instance.new("UICorner", box)
+            bc.CornerRadius = UDim.new(0, 12)
+
+            local play = Instance.new("TextButton")
+            play.Size = UDim2.new(0, 80, 0, 45)
+            play.Position = UDim2.new(0.5, 50, 0, 25)
+            play.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+            play.Text = "Oynat"
+            play.TextColor3 = Color3.new(1,1,1)
+            play.Parent = frame
+
+            local pc = Instance.new("UICorner", play)
+            pc.CornerRadius = UDim.new(0, 12)
+
+            play.MouseButton1Click:Connect(function()
+                local id = box.Text:match("%d+")
+                if id then
+                    ReplicatedStorage.Events.PLAYEvent:FireServer(id)
+                end
+            end)
+
+            boom.Unequipped:Connect(function()
+                gui:Destroy()
+            end)
+        end)
+    end)
+end)
+
+--// Ultrasonik Dalga Efekti (Sonsuz)
+spawn(function()
+    while task.wait(0.8) do
+        TweenService:Create(stroke, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+            Transparency = 0.9
+        }):Play()
+        TweenService:Create(gradient, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true), {
+            Rotation = 360
+        }):Play()
+    end
+end)
+
+--// Mobil Uyum: GUI Boyutunu Otomatik Ayarla
+if UserInputService.TouchEnabled then
+    mainFrame.Size = UDim2.new(0, 300, 0, 420)
+    mainFrame.Position = UDim2.new(0.5, -150, 0.5, -210)
+end
